@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Voltek / Selco Hybrid BESS Calculator</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:18px; background:#f4f4f9; }
+    .wrap { max-width:720px; margin:18px auto; background:#fff; padding:18px; border-radius:12px; box-shadow:0 6px 20px rgba(0,0,0,0.08);}
+    h1 { text-align:center; color:#0066cc; margin:6px 0 16px; }
+    .row { display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap; }
+    label { font-weight:600; width:100%; margin-bottom:6px; }
+    select,input { padding:12px; font-size:16px; border-radius:10px; border:1px solid #ccc; width:100%; box-sizing:border-box; }
+    .col { flex:1 1 200px; min-width:160px; }
+    button { background:#007aff; color:#fff; padding:12px 18px; border:none; border-radius:10px; font-size:16px; cursor:pointer; }
+    #result { background:#f7f9fc; padding:14px; border-radius:10px; margin-top:14px; font-size:16px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    @media (max-width:520px){ .grid{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Voltek / Selco Hybrid with BESS — Calculator</h1>
+
+    <div class="row">
+      <div class="col">
+        <label for="batterySize">Battery Size</label>
+        <select id="batterySize">
+          <option value="5">5 kWh</option>
+          <option value="10">10 kWh</option>
+          <option value="15">15 kWh</option>
+        </select>
+      </div>
+
+      <div class="col">
+        <label for="phase">Phase</label>
+        <select id="phase">
+          <option value="Single">Single Phase</option>
+          <option value="Three">Three Phase</option>
+        </select>
+      </div>
+
+      <div class="col">
+        <label for="kwp">System size (kWp)</label>
+        <select id="kwp">
+          <option disabled selected>Loading...</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="tenure">Tenure</label>
+        <select id="tenure">
+          <option value="60">60 months (5 years)</option>
+          <option value="84">84 months (7 years)</option>
+        </select>
+      </div>
+
+      <div class="col">
+        <label for="down">Downpayment</label>
+        <select id="down">
+          <option value="1888">RM 1,888</option>
+          <option value="3888">RM 3,888</option>
+          <option value="6888">RM 6,888</option>
+        </select>
+      </div>
+
+      <div class="col">
+        <label>&nbsp;</label>
+        <button id="calcBtn">Calculate</button>
+      </div>
+    </div>
+
+    <div id="result">
+      Choose options and press <strong>Calculate</strong>.
+    </div>
+  </div>
+
+  <script>
+    const prices = {
+      "5": {
+        "Single": {
+          "5.31": 25952.53, "6.49": 28361.30, "7.67": 29989.70, "8.85": 31804.69,
+          "9.44": 0, "10.62": 0, "11.80": 0, "12.98": 0, "13.57": 0, "14.16": 0, "15.34": 0, "16.52": 0, "17.11": 0, "18.29": 0
+        },
+        "Three": {
+          "5.31": 31448.48, "6.49": 32839.40, "7.67": 34399.95, "8.85": 36384.56,
+          "9.44": 37453.20, "10.62": 38888.10, "11.80": 40516.50, "12.98": 42959.10,
+          "13.57": 44027.74, "14.16": 45401.70, "15.34": 46938.38, "16.52": 47718.65,
+          "17.11": 48397.15, "18.29": 48922.99
+        }
+      },
+      "10": {
+        "Single": {
+          "5.31": 32252.63, "6.49": 34661.30, "7.67": 36289.70, "8.85": 38104.69,
+          "9.44": 0, "10.62": 0, "11.80": 0, "12.98": 0, "13.57": 0, "14.16": 0, "15.34": 0, "16.52": 0, "17.11": 0, "18.29": 0
+        },
+        "Three": {
+          "5.31": 37748.48, "6.49": 39139.40, "7.67": 40699.95, "8.85": 42684.56,
+          "9.44": 43753.20, "10.62": 45188.10, "11.80": 46816.50, "12.98": 49259.10,
+          "13.57": 50327.74, "14.16": 51701.70, "15.34": 53238.38, "16.52": 54018.65,
+          "17.11": 54697.15, "18.29": 55222.99
+        }
+      },
+      "15": {
+        "Single": {
+          "5.31": 38552.63, "6.49": 40961.30, "7.67": 42589.70, "8.85": 44404.69,
+          "9.44": 0, "10.62": 0, "11.80": 0, "12.98": 0, "13.57": 0, "14.16": 0, "15.34": 0, "16.52": 0, "17.11": 0, "18.29": 0
+        },
+        "Three": {
+          "5.31": 44048.48, "6.49": 45439.40, "7.67": 46999.95, "8.85": 48984.56,
+          "9.44": 50053.20, "10.62": 51488.10, "11.80": 53116.50, "12.98": 55559.10,
+          "13.57": 56627.74, "14.16": 58001.70, "15.34": 59538.38, "16.52": 60318.65,
+          "17.11": 60997.15, "18.29": 61522.99
+        }
+      }
+    };
+
+    const allKwps = ["5.31","6.49","7.67","8.85","9.44","10.62","11.80","12.98","13.57","14.16","15.34","16.52","17.11","18.29"];
+    const batteryEl = document.getElementById('batterySize');
+    const phaseEl = document.getElementById('phase');
+    const kwpEl = document.getElementById('kwp');
+    const tenureEl = document.getElementById('tenure');
+    const downEl = document.getElementById('down');
+    const resultEl = document.getElementById('result');
+    const calcBtn = document.getElementById('calcBtn');
+
+    function populateKwps(){
+      kwpEl.innerHTML = '<option disabled selected>Select kWp</option>';
+      allKwps.forEach(k => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = k + ' kWp';
+        kwpEl.appendChild(opt);
+      });
+    }
+
+    function formatRM(v){
+      if (isNaN(v)) return '-';
+      return 'RM ' + Number(v).toLocaleString('en-MY', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    function monthlyPayment(loan, r, n){
+      if (loan <= 0) return 0;
+      if (r <= 0) return loan / n;
+      return loan * r / (1 - Math.pow(1 + r, -n));
+    }
+
+    function calculate(){
+      const battery = batteryEl.value;
+      const phase = phaseEl.value;
+      const kwp = kwpEl.value;
+      const tenure = parseInt(tenureEl.value, 10);
+      const down = parseFloat(downEl.value);
+
+      if (!kwp) {
+        resultEl.innerHTML = '<span style="color:crimson">⚠️ Please select a kWp option.</span>';
+        return;
+      }
+
+      const baseObj = (prices[battery] && prices[battery][phase]) ? prices[battery][phase] : null;
+      if (!baseObj) {
+        resultEl.innerHTML = '<span style="color:crimson">Data not available for this selection.</span>';
+        return;
+      }
+      const baseCash = Number(baseObj[kwp] || 0);
+
+      if (baseCash === 0) {
+        resultEl.innerHTML = `<span style="color:crimson">Base price for ${battery}kWh / ${phase} / ${kwp} kWp is not available.</span>`;
+        return;
+      }
+
+      const nettAfterDP = Math.max(0, baseCash - down);
+      const annualEffective = 0.135;
+      const monthlyRate = annualEffective / 12;
+      const monthly = monthlyPayment(nettAfterDP, monthlyRate, tenure);
+      const totalRTO = down + (monthly * tenure);
+
+      resultEl.innerHTML = `
+        <div class="grid">
+          <div><strong>Package:</strong></div><div>${battery} kWh • ${phase} • ${kwp} kWp</div>
+          <div><strong>Base Cash Price:</strong></div><div>${formatRM(baseCash)}</div>
+          <div><strong>Selected Downpayment:</strong></div><div>${formatRM(down)}</div>
+          <div><strong>Nett Cash after Downpayment:</strong></div><div>${formatRM(nettAfterDP)}</div>
+          <div><strong>Tenure:</strong></div><div>${tenure} months</div>
+          <div><strong>Monthly Installment:</strong></div><div>${formatRM(monthly)}</div>
+          <div><strong>Total RTO Price:</strong></div><div>${formatRM(totalRTO)}</div>
+        </div>
+      `;
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+      populateKwps();
+      batteryEl.value = '5';
+      phaseEl.value = 'Single';
+      tenureEl.value = '60';
+      downEl.value = '1888';
+      calcBtn.addEventListener('click', calculate);
+    });
+  </script>
+</body>
+</html>
